@@ -1,0 +1,229 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+ datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+ }
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  password      String?
+  image         String?
+  role          UserRole  @default(CLIENT)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  agency        AgencyProfile?
+  projects      Project[]
+  reviews       Review[]
+  notifications Notification[]
+  messages      Message[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model AgencyProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  companyName     String
+  description     String?
+  website         String?
+  logo            String?
+  banner          String?
+  location        String
+  country         String
+  rating          Float     @default(0)
+  reviewCount     Int       @default(0)
+  isVerified      Boolean   @default(false)
+  
+  categoryIds     String[]  // Array of category IDs
+  serviceIds      String[]  // Array of service IDs
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  reviews         Review[]
+  projects        ProjectMatch[]
+  portfolioItems  PortfolioItem[]
+
+  @@index([userId])
+  @@index([isVerified])
+  @@index([rating])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  icon      String?
+  description String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Service {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  description String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Project {
+  id            String    @id @default(cuid())
+  clientId      String
+  client        User      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  title         String
+  description   String
+  category      String
+  budget        Float
+  budgetType    BudgetType @default(FIXED)
+  timeline      String
+  status        ProjectStatus @default(OPEN)
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deadline      DateTime?
+
+  // Relations
+  matches       ProjectMatch[]
+
+  @@index([clientId])
+  @@index([status])
+  @@index([category])
+}
+
+model ProjectMatch {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  agencyId    String
+  agency      AgencyProfile @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  
+  matchScore  Float     @default(0)
+  status      MatchStatus @default(PENDING)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([projectId, agencyId])
+  @@index([projectId])
+  @@index([agencyId])
+}
+
+model PortfolioItem {
+  id          String    @id @default(cuid())
+  agencyId    String
+  agency      AgencyProfile @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  
+  title       String
+  description String?
+  image       String?
+  link        String?
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([agencyId])
+}
+
+model Review {
+  id          String    @id @default(cuid())
+  clientId    String
+  client      User      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  agencyId    String
+  agency      AgencyProfile @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  
+  rating      Int       @default(5)
+  comment     String?
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([clientId, agencyId])
+  @@index([agencyId])
+  @@index([clientId])
+}
+
+model Message {
+  id          String    @id @default(cuid())
+  senderId    String
+  sender      User      @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  
+  content     String
+  read        Boolean   @default(false)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([senderId])
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type        NotificationType
+  title       String
+  message     String?
+  link        String?
+  read        Boolean   @default(false)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([read])
+}
+
+enum UserRole {
+  CLIENT
+  AGENCY
+  ADMIN
+}
+
+enum BudgetType {
+  FIXED
+  HOURLY
+  RANGE
+}
+
+enum ProjectStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum MatchStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COMPLETED
+}
+
+enum NotificationType {
+  PROJECT_MATCH
+  PROJECT_INQUIRY
+  REVIEW
+  MESSAGE
+  VERIFICATION
+  SYSTEM
+}

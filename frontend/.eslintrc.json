@@ -1,0 +1,6 @@
+{
+  "name": "eslint-config",
+  "eslintConfig": {
+    "extends": "next/core-web-vitals"
+  }
+}

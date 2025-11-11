@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-white text-gray-900;
+}
+
+main {
+  @apply min-h-screen;
+}
+
+/* Custom animations */
+@layer utilities {
+  .fade-in {
+    @apply animate-in fade-in-0 duration-1000;
+  }
+
+  .slide-up {
+    @apply animate-in slide-in-from-bottom-5 duration-700;
+  }
+}
